@@ -1,0 +1,13 @@
+apiVersion: v2
+name: streamkeep
+description: AI-Driven Subscriber Retention Platform for Streaming Services
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - ml
+  - churn
+  - streaming
+  - retention
+maintainers:
+  - name: ichrak

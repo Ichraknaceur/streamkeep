@@ -1,0 +1,18 @@
+global:
+  namespace: streamkeep-staging
+
+backend:
+  tag: "latest"
+  replicas: 2
+
+frontend:
+  tag: "latest"
+  replicas: 2
+
+ingress:
+  tls: true
+  hosts:
+    frontend: staging.streamkeep.yourdomain.com
+    backend: api.staging.streamkeep.yourdomain.com
+    chatbot: chatbot.staging.streamkeep.yourdomain.com
+    n8n: n8n.staging.streamkeep.yourdomain.com

@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chatbot
+  namespace: {{ .Values.global.namespace }}
+  labels:
+    app: chatbot
+    {{- include "streamkeep.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.chatbot.replicas }}
+  selector:
+    matchLabels:
+      app: chatbot
+  template:
+    metadata:
+      labels:
+        app: chatbot
+    spec:
+      containers:
+        - name: chatbot
+          image: {{ include "streamkeep.image" (dict "service" .Values.chatbot "global" .Values.global) }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          ports:
+            - containerPort: {{ .Values.chatbot.port }}
+          envFrom:
+            - secretRef:
+                name: chatbot-secrets
+          resources:
+            {{- toYaml .Values.chatbot.resources | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.chatbot.port }}
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.chatbot.port }}
+            initialDelaySeconds: 10
+            periodSeconds: 5

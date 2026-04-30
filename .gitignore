@@ -1,0 +1,69 @@
+# Environment
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+.venv/
+venv/
+env/
+pip-log.txt
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb~
+
+# ML artifacts (tracked by DVC or MLflow, not git)
+backend/artifacts/*.pkl
+ml_pipeline/artifacts/*.pkl
+reporting/artifacts/*.pkl
+!**/.gitkeep
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+.npm/
+*.tsbuildinfo
+frontend/.env
+
+# Secrets (NEVER commit these)
+k8s/secrets.yaml
+helm/streamkeep/secrets.yaml
+**/secrets.yaml
+!**/secrets.yaml.template
+
+# Docker
+.docker/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Coverage
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Airflow
+airflow/logs/
+airflow/plugins/

@@ -1,0 +1,25 @@
+global:
+  namespace: streamkeep-dev
+
+backend:
+  tag: "latest"
+  replicas: 1
+  hpa:
+    enabled: false
+
+frontend:
+  tag: "latest"
+  replicas: 1
+  hpa:
+    enabled: false
+
+chatbot:
+  replicas: 1
+
+ingress:
+  tls: false
+  hosts:
+    frontend: dev.streamkeep.yourdomain.com
+    backend: api.dev.streamkeep.yourdomain.com
+    chatbot: chatbot.dev.streamkeep.yourdomain.com
+    n8n: n8n.dev.streamkeep.yourdomain.com
