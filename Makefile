@@ -214,10 +214,55 @@ db-shell: ## Ouvre un shell psql dans PostgreSQL
 ##@ ML Pipeline
 # ─────────────────────────────────────────────────────────────────────────────
 
+PYTHON := $(shell command -v python3 2>/dev/null || command -v python 2>/dev/null)
+
+.PHONY: install-ml
+install-ml: ## Installe les dépendances Python du ML pipeline
+	@$(PYTHON) -m pip install -r ml_pipeline/requirements.txt
+	@$(PYTHON) -m pip install -r scripts/requirements.txt
+	@echo "✅  Dépendances ML installées"
+
+.PHONY: seed-db
+seed-db: ## Génère 10 000 subscribers synthétiques et peuple PostgreSQL
+	@echo "🌱  Seed de la base de données..."
+	@POSTGRES_HOST=localhost $(PYTHON) scripts/seed_db.py
+
+.PHONY: run-pipeline
+run-pipeline: ## Entraîne les 3 modèles et promeut le meilleur dans MLflow
+	@echo "🤖  Lancement du pipeline ML..."
+	@PYTHONPATH=/Users/ichrak/Documents/GitHub/streamkeep \
+	  POSTGRES_HOST=localhost \
+	  MLFLOW_TRACKING_URI_LOCAL=http://localhost:5002 \
+	  $(PYTHON) -m ml_pipeline.src.pipeline.train_pipeline
+	@echo "✅  Pipeline terminé — voir http://localhost:5002"
+
+.PHONY: run-pipeline-all
+run-pipeline-all: seed-db run-pipeline ## Seed DB + entraîne les modèles (flow complet)
+
 .PHONY: train
-train: ## Déclenche un retraining du modèle via l'API
-	@echo "🤖  Lancement du training..."
+train: ## Déclenche un retraining du modèle via l'API backend
+	@echo "🤖  Lancement du training via API..."
 	@curl -s -X POST http://localhost:8080/api/v1/train | python3 -m json.tool
+
+.PHONY: eval-model
+eval-model: ## Évalue le modèle en Production sur le jeu de test
+	@echo "📊  Évaluation du modèle..."
+	@PYTHONPATH=/Users/ichrak/Documents/GitHub/streamkeep \
+	  POSTGRES_HOST=localhost \
+	  MLFLOW_TRACKING_URI_LOCAL=http://localhost:5002 \
+	  $(PYTHON) -m ml_pipeline.src.pipeline.test_pipeline
+
+.PHONY: save-model
+save-model: ## Télécharge le modèle Production depuis MLflow → artifacts/churn_pipeline.pkl
+	@echo "💾  Sauvegarde du modèle..."
+	@PYTHONPATH=/Users/ichrak/Documents/GitHub/streamkeep \
+	  MLFLOW_TRACKING_URI_LOCAL=http://localhost:5002 \
+	  $(PYTHON) -m ml_pipeline.src.pipeline.save_model
+
+.PHONY: notebook
+notebook: ## Lance Jupyter Lab avec le notebook EDA
+	@echo "📓  Lancement de Jupyter Lab..."
+	@jupyter lab ml_pipeline/experiments/01_EDA_and_Model_Building.ipynb
 
 .PHONY: mlflow-open
 mlflow-open: ## Ouvre l'interface MLflow dans le navigateur

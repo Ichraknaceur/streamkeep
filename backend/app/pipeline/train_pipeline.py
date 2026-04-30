@@ -39,12 +39,13 @@ def run_training() -> dict:
 
         if auc >= 0.80:
             client = mlflow.MlflowClient()
-            versions = client.get_latest_versions(settings.MLFLOW_MODEL_NAME, stages=["None"])
+            versions = client.search_model_versions(f"name='{settings.MLFLOW_MODEL_NAME}'")
             if versions:
-                client.transition_model_version_stage(
-                    name=settings.MLFLOW_MODEL_NAME,
-                    version=versions[-1].version,
-                    stage="Production",
-                )
+                best_version = max(versions, key=lambda v: int(v.version))
+                try:
+                    client.delete_registered_model_alias(settings.MLFLOW_MODEL_NAME, "production")
+                except Exception:
+                    pass
+                client.set_registered_model_alias(settings.MLFLOW_MODEL_NAME, "production", best_version.version)
 
         return {"run_id": run.info.run_id, "auc": auc, "f1": f1, "status": "completed"}

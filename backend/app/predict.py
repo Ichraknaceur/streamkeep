@@ -21,10 +21,10 @@ def _get_model():
     if _model is None:
         mlflow.set_tracking_uri(settings.MLFLOW_TRACKING_URI)
         client = mlflow.MlflowClient()
-        latest = client.get_latest_versions(settings.MLFLOW_MODEL_NAME, stages=["Production"])
-        if not latest:
+        try:
+            _model = mlflow.sklearn.load_model(f"models:/{settings.MLFLOW_MODEL_NAME}@production")
+        except Exception:
             raise HTTPException(status_code=503, detail="No production model available")
-        _model = mlflow.sklearn.load_model(f"models:/{settings.MLFLOW_MODEL_NAME}/Production")
     return _model
 
 
