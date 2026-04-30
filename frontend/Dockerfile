@@ -7,6 +7,15 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+
+# NEXT_PUBLIC_* vars must be available at build time
+ARG NEXT_PUBLIC_API_URL=http://localhost:8080
+ARG NEXT_PUBLIC_CHATBOT_URL=http://localhost:8090
+ARG NEXT_PUBLIC_N8N_URL=http://localhost:5678
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_CHATBOT_URL=$NEXT_PUBLIC_CHATBOT_URL
+ENV NEXT_PUBLIC_N8N_URL=$NEXT_PUBLIC_N8N_URL
+
 RUN npm run build
 
 FROM node:20-alpine AS runner
