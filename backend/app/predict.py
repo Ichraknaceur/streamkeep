@@ -25,7 +25,10 @@ def _get_model():
         try:
             _model = mlflow.sklearn.load_model(f"models:/{settings.MLFLOW_MODEL_NAME}@production")
         except Exception:
-            raise HTTPException(status_code=503, detail="No production model available")
+            try:
+                _model = mlflow.sklearn.load_model(f"models:/{settings.MLFLOW_MODEL_NAME}/Production")
+            except Exception:
+                raise HTTPException(status_code=503, detail="No production model available")
     return _model
 
 
@@ -105,6 +108,46 @@ async def predict_batch(request: BatchPredictionRequest):
     _save_predictions(predictions)
 
     return BatchPredictionResponse(predictions=predictions, total=len(predictions))
+
+
+@router.post("/predict/all")
+def predict_all():
+    """Score tous les subscribers de la DB en batch et sauvegarde les résultats."""
+    engine = _get_engine()
+
+    with engine.connect() as conn:
+        rows = conn.execute(sqlalchemy.text("""
+            SELECT subscriber_id, watch_hours_30d, inactivity_days, plan_type,
+                   nb_profiles, payment_failures, content_diversity, support_tickets
+            FROM gold.subscriber_features
+            WHERE churned IS NOT NULL
+        """)).mappings().all()
+
+    if not rows:
+        return {"scored": 0, "message": "No subscribers found in DB"}
+
+    df = pd.DataFrame([dict(r) for r in rows])
+    subscriber_ids = df["subscriber_id"].tolist()
+    features_df = df.drop(columns=["subscriber_id"])
+
+    results = _predict_df(features_df)
+    predictions = [
+        PredictionResponse(subscriber_id=sid, **r)
+        for sid, r in zip(subscriber_ids, results)
+    ]
+
+    _save_predictions(predictions)
+
+    high = sum(1 for p in predictions if p.risk_level == "high")
+    medium = sum(1 for p in predictions if p.risk_level == "medium")
+    low = sum(1 for p in predictions if p.risk_level == "low")
+
+    return {
+        "scored": len(predictions),
+        "high_risk": high,
+        "medium_risk": medium,
+        "low_risk": low,
+    }
 
 
 async def _trigger_n8n_webhook(subscriber_id: str, score: float):

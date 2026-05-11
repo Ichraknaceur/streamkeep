@@ -11,8 +11,8 @@ export type Subscriber = {
   plan_type: string;
   watch_hours_30d: number;
   inactivity_days: number;
-  churn_probability: number;
-  risk_level: "low" | "medium" | "high";
+  churn_probability: number | null;
+  risk_level: "low" | "medium" | "high" | null;
 };
 
 const riskVariant: Record<string, "destructive" | "secondary" | "outline"> = {
@@ -61,15 +61,21 @@ export const columns: ColumnDef<Subscriber>[] = [
         Churn Score <ArrowUpDown className="ml-2 h-4 w-4" />
       </Button>
     ),
-    cell: ({ row }) => `${(row.original.churn_probability * 100).toFixed(1)}%`,
+    cell: ({ row }) =>
+      row.original.churn_probability != null
+        ? `${(row.original.churn_probability * 100).toFixed(1)}%`
+        : "—",
   },
   {
     accessorKey: "risk_level",
     header: "Risk",
-    cell: ({ row }) => (
-      <Badge variant={riskVariant[row.original.risk_level]}>
-        {row.original.risk_level.toUpperCase()}
-      </Badge>
-    ),
+    cell: ({ row }) =>
+      row.original.risk_level ? (
+        <Badge variant={riskVariant[row.original.risk_level]}>
+          {row.original.risk_level.toUpperCase()}
+        </Badge>
+      ) : (
+        <span className="text-muted-foreground text-xs">Not scored</span>
+      ),
   },
 ];

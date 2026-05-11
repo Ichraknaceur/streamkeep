@@ -30,6 +30,7 @@ services:
         condition: service_healthy
     volumes:
       - ./backend/artifacts:/app/artifacts
+      - mlflow_data:/mlflow
 
   frontend:
     build:
@@ -71,10 +72,32 @@ services:
       --backend-store-uri sqlite:////mlflow/mlflow.db
       --default-artifact-root /mlflow/artifacts
     volumes:
-      - mlflow_artifacts:/mlflow/artifacts
+      - mlflow_data:/mlflow
     depends_on:
       postgres:
         condition: service_healthy
+
+  ml_pipeline:
+    build: ./ml_pipeline
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_TRACKING_URI_LOCAL: http://mlflow:5000
+      MLFLOW_EXPERIMENT_NAME: streamkeep-churn
+      MLFLOW_MODEL_NAME: churn-classifier
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - mlflow_data:/mlflow
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mlflow:
+        condition: service_started
+    profiles:
+      - ml
 
   n8n:
     image: n8nio/n8n:1.45.1
@@ -114,7 +137,7 @@ services:
 volumes:
   postgres_data:
   chroma_data:
-  mlflow_artifacts:
+  mlflow_data:
   n8n_data:
   prometheus_data:
   grafana_data:

@@ -6,9 +6,10 @@ import { TrendingUp, TrendingDown, Users, AlertTriangle } from "lucide-react";
 
 type Stats = {
   total_subscribers: number;
-  high_risk_count: number;
-  churn_rate_30d: number;
-  retained_this_month: number;
+  high_risk: number;
+  medium_risk: number;
+  churn_rate: number;
+  predicted_count: number;
 };
 
 export function SectionCards() {
@@ -19,7 +20,7 @@ export function SectionCards() {
       .then((r) => r.json())
       .then(setStats)
       .catch(() =>
-        setStats({ total_subscribers: 12840, high_risk_count: 342, churn_rate_30d: 4.2, retained_this_month: 127 })
+        setStats({ total_subscribers: 0, high_risk: 0, medium_risk: 0, churn_rate: 0, predicted_count: 0 })
       );
   }, []);
 
@@ -30,28 +31,28 @@ export function SectionCards() {
       title: "Total Subscribers",
       value: stats.total_subscribers.toLocaleString(),
       icon: Users,
-      description: "Active accounts",
+      description: "Subscribers in the platform",
       trend: "up",
     },
     {
       title: "High Risk",
-      value: stats.high_risk_count.toLocaleString(),
+      value: stats.high_risk.toLocaleString(),
       icon: AlertTriangle,
       description: "Churn probability > 75%",
       trend: "down",
     },
     {
-      title: "Churn Rate (30d)",
-      value: `${stats.churn_rate_30d}%`,
+      title: "Churn Rate",
+      value: `${(stats.churn_rate * 100).toFixed(1)}%`,
       icon: TrendingDown,
-      description: "vs last month",
+      description: "Based on labelled data",
       trend: "down",
     },
     {
-      title: "Retained This Month",
-      value: stats.retained_this_month.toLocaleString(),
+      title: "Predictions Made",
+      value: stats.predicted_count.toLocaleString(),
       icon: TrendingUp,
-      description: "Via retention campaigns",
+      description: "Subscribers scored by model",
       trend: "up",
     },
   ];
