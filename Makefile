@@ -228,12 +228,10 @@ seed-db: ## Génère 10 000 subscribers synthétiques et peuple PostgreSQL
 	@POSTGRES_HOST=localhost $(PYTHON) scripts/seed_db.py
 
 .PHONY: run-pipeline
-run-pipeline: ## Entraîne les 3 modèles et promeut le meilleur dans MLflow
-	@echo "🤖  Lancement du pipeline ML..."
-	@PYTHONPATH=/Users/ichrak/Documents/GitHub/streamkeep \
-	  POSTGRES_HOST=localhost \
-	  MLFLOW_TRACKING_URI_LOCAL=http://localhost:5002 \
-	  $(PYTHON) -m ml_pipeline.src.pipeline.train_pipeline
+run-pipeline: ## Entraîne les 3 modèles et promeut le meilleur dans MLflow (via Docker)
+	@echo "🤖  Build + lancement du pipeline ML dans Docker..."
+	@docker-compose -f docker-compose.core.yml --profile ml build ml_pipeline
+	@docker-compose -f docker-compose.core.yml --profile ml run --rm ml_pipeline
 	@echo "✅  Pipeline terminé — voir http://localhost:5002"
 
 .PHONY: run-pipeline-all
